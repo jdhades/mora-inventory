@@ -168,7 +168,6 @@ export default class LoggerManager {
           ? 'background: red; color: red; font-weight: bold;'
           : 'color: red; font-weight: bold;';
 
-        console.log('%c' + strPrefix + strMessage, strStyle);
 
         if (options && options.data instanceof Error) {
           console.log(
@@ -182,37 +181,30 @@ export default class LoggerManager {
           );
           console.error('%c' + strPrefix, strStyle, options.data);
         } else if (options && options.data instanceof Object) {
-          console.log('%c' + strPrefix, strStyle, options.data);
         }
       } else if (intLevel === LoggerManager.WARN()) {
         const strStyle = LoggerManager.mainInstanceJSONConfig.fullBackground
           ? 'background: #ff8000; color: white; font-weight: bold;'
           : 'color: #ff8000; font-weight: bold;';
 
-        console.log('%c' + strPrefix + strMessage, strStyle);
 
         if (options && options.data instanceof Object) {
-          console.log('%c' + strPrefix, strStyle, options.data);
         }
       } else if (intLevel === LoggerManager.INFO()) {
         const strStyle = LoggerManager.mainInstanceJSONConfig.fullBackground
           ? 'background: green; color: white; font-weight: bold;'
           : 'color: green; font-weight: bold;';
 
-        console.log('%c' + strPrefix + strMessage, strStyle);
 
         if (options && options.data instanceof Object) {
-          console.log('%c' + strPrefix, strStyle, options.data);
         }
       } else if (intLevel === LoggerManager.DEBUG()) {
         const strStyle = LoggerManager.mainInstanceJSONConfig.fullBackground
           ? 'background: #0080ff; color: white; font-weight: bold;'
           : 'color: #0080ff; font-weight: bold;';
 
-        console.log('%c' + strPrefix + strMessage, strStyle);
 
         if (options && options.data instanceof Object) {
-          console.log('%c' + strPrefix, strStyle, options.data);
         }
       }
     } catch (error) {

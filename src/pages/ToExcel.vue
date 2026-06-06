@@ -104,11 +104,10 @@ export default defineComponent({
           // }]
         });
         //  jsonExcel.value = await readXlsFile(files.value, { schema })
-        // console.log('devolver el excel', jsonExcel.value);
 
         verificarExcel(jsonExcel.value);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -141,7 +140,6 @@ export default defineComponent({
           }
         });
 
-     //   console.log('la diff', valor.value);
       }
     };
 

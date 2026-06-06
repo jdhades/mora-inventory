@@ -59,7 +59,6 @@ export default class RemoteClient {
       //Send log to rollbar
       // sendError( "Error RemoteClient", error ); //Send error to rollbar
 
-      // console.log( "Error RemoteClient", error );
     }
 
     return result;
@@ -95,7 +94,6 @@ export default class RemoteClient {
       //Send log to rollbar
       // sendError( "Error RemoteClient", error ); //Send error to rollbar
 
-      // console.log( "Error RemoteClient", error );
     }
 
     return result;
@@ -197,7 +195,6 @@ export default class RemoteClient {
         } catch (errorL2) {
           //sendError( "Error L2 RemoteClient", errorL2 ); //Send error to rollbar
 
-          //console.log( "Error L2 RemoteClient", errorL2 );
 
           LoggerManager.error('A95A9A130193', 'Error L2 RemoteClient', {
             data: errorL2,
@@ -255,7 +252,6 @@ export default class RemoteClient {
           ) {
             //LoggerManager.log( "5493488E7F93", intIndexParam );
 
-            //console.log( intIndexParam );
 
             if (strParams) {
               strParams =
@@ -354,7 +350,6 @@ export default class RemoteClient {
 
       //sendError( "Error L1 RemoteClient", errorL1 );  //Send error to rollbar
 
-      //console.log( "Error L1 RemoteClient", errorL1 );
 
       LoggerManager.error('0A8EC877033A', 'Error L1 RemoteClient', {
         data: errorL1,

@@ -11,6 +11,10 @@
 const { configure } = require('quasar/wrappers');
 const path = require('path');
 
+// Carga variables desde .env (gitignored) hacia process.env.
+// En Vercel las variables vienen inyectadas por el entorno, no por archivo.
+require('dotenv').config();
+
 module.exports = configure(function (ctx) {
   return {
     eslint: {
@@ -64,24 +68,20 @@ module.exports = configure(function (ctx) {
 
       // publicPath: '/',
       // analyze: true,
+      // Solo se expone al cliente la key ANON (pública por diseño en Supabase,
+      // protegida por RLS). La service_role NUNCA debe ir al bundle del navegador.
       env: {
-        SUPABASE_API_KEY_PUBLIC:
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5Y2xpeGduaXh3a2l6YmFreW5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE2NTc4NDQ3OTksImV4cCI6MTk3MzQyMDc5OX0.8ieHTUbV8kvQSY7xWjMg0jvQulkq6iq-nhx5qpLdcfg',
-        SUPABASE_API_KEY_PRIVATE:
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5Y2xpeGduaXh3a2l6YmFreW5mIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTY1Nzg0NDc5OSwiZXhwIjoxOTczNDIwNzk5fQ.wqqHYN1AKO80WlQ2b8xlS6q5uHDqrbxFvNfTY2nzvh0',
-        SUPABASE_AUTHORIZATION_PUBLIC:
-          'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5Y2xpeGduaXh3a2l6YmFreW5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE2NTc4NDQ3OTksImV4cCI6MTk3MzQyMDc5OX0.8ieHTUbV8kvQSY7xWjMg0jvQulkq6iq-nhx5qpLdcfg',
-        SUPABASE_AUTHORIZATION_PRIVATE:
-          'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5Y2xpeGduaXh3a2l6YmFreW5mIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTY1Nzg0NDc5OSwiZXhwIjoxOTczNDIwNzk5fQ.wqqHYN1AKO80WlQ2b8xlS6q5uHDqrbxFvNfTY2nzvh0',
-
-        ...require('dotenv').config().parsed,
+        SUPABASE_URL: process.env.SUPABASE_URL,
+        SUPABASE_API_KEY_PUBLIC: process.env.SUPABASE_API_KEY_PUBLIC,
+        SUPABASE_AUTHORIZATION_PUBLIC: process.env.SUPABASE_AUTHORIZATION_PUBLIC,
       },
       // rawDefine: {}
       // ignorePublicFolder: true,
       // minify: false,
       // polyfillModulePreload: true,
 
-      distDir: ctx.mode.spa ? 'public' : null,
+      // El build sale a dist/spa (default de Quasar). Vercel lo genera en cada
+      // deploy; no se commitea (ver .gitignore). public/ queda solo para estáticos.
 
       extendViteConf(viteConf, { isClient, isServer }) {
         viteConf.resolve.alias['devextreme/ui'] = 'devextreme/esm/ui';

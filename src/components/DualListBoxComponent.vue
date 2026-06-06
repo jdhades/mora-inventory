@@ -316,7 +316,6 @@ export default {
           );
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -441,7 +440,7 @@ export default {
 
         // verificarExcel(jsonExcel.value);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -458,7 +457,6 @@ export default {
       let listValue = false;
       try {
         mainRestList.value = list;
-        //console.log('main', mainRestList.value);
         rowsDb.value = [];
         rowsDb.value = mainRestList.value.filter(
           (x) => x.item_prefijo === '(I)'
@@ -467,7 +465,6 @@ export default {
           loading.value = false;
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -493,7 +490,6 @@ export default {
           context.emit('onUpdate', generalList.value);
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -532,7 +528,6 @@ export default {
           rowsTemp.value = generalList.value.filter(
             (x) => x.idSubZone === props.selected.idSubZone
           );
-          //   console.log('main2', mainRestList.value);
           // const templateResultItem = await Verify.getItemsTemplate(filter);
           // if (templateResultItem.success === 1) {
           //   tempItems = templateResultItem.originalResponse.body;
@@ -568,7 +563,6 @@ export default {
           context.emit('onUpdate', generalList.value);
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -585,7 +579,6 @@ export default {
         //   // a must be equal to b
         //   return 0;
         // });
-        // console.log('rowsdb', rowsDb.value);
         let i = rowsTemp.value.findIndex(
           (data) => data.item_id === row.item_id
         );
@@ -607,7 +600,6 @@ export default {
         // }
         context.emit('onUpdate', generalList.value);
       } catch (error) {
-        console.log('mark:04AD35E5A5CF', error);
       }
     };
 
@@ -618,7 +610,6 @@ export default {
             item_id: row.item_id,
             item_descripcion: row.item_descripcion,
           };
-          //console.log(row);
           let j = rowsTemp.value.findIndex(
             (data) => data.item_id === rowData.item_id
           );
@@ -626,7 +617,6 @@ export default {
             const allData = { ...props.selected, ...rowData };
             rowsTemp.value.push(allData);
             generalList.value.push(allData);
-            // console.log('general', generalList.value);
             rowsTemp.value.sort(function (a, b) {
               if (a.item_descripcion > b.item_descripcion) {
                 return 1;
@@ -637,7 +627,6 @@ export default {
               // a must be equal to b
               return 0;
             });
-            // console.log('rowsdb', rowsDb.value);
             // let i = rowsDb.value.findIndex(
             //   (data) => data.item_id === rowData.item_id
             // );
@@ -649,7 +638,6 @@ export default {
           context.emit('onUpdate', generalList.value);
         }
       } catch (error) {
-        console.log('mark:04AD35E5A5CF', error);
       }
     };
 

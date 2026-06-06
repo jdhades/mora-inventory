@@ -194,7 +194,7 @@ export default {
   },
   setup(props, context: any) {
     const { user } = useAuthState();
-    const userEmail = ref(user.value.email);
+    const userEmail = ref(user.value?.email ?? '');
     const $q = useQuasar();
     const tipo = ref(null);
     const router = useRouter();
@@ -307,7 +307,6 @@ export default {
           (x) => x.idSubZone === treeData.value.idSubZone
         );
         breadcumData.value['Cant'] = rowsTemp.value.length.toString();
-        // console.log('output->breadcumData.value', breadcumData.value);
         swapHotData();
       }
     );
@@ -349,7 +348,6 @@ export default {
               if (restResultItem.success === 1) {
                 listValue = true;
                 const restModel = restResultItem.originalResponse.body.data;
-                //   console.log('rstmodel' + i, restModel);
                 if (restModel.length > 0 && restModel) {
                   restModel.forEach((x) => {
                     mainRestList.value.push(x);
@@ -366,13 +364,11 @@ export default {
           return listValue;
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
     const CompareList = async () => {
       try {
-        // console.log('storeid', props.storeId);
         const params = {
           store: parseInt(props.storeId),
           dateInv: moment().format('YYYY-MM-DD' + '%20' + 'HH:mm:00'),
@@ -387,7 +383,6 @@ export default {
             );
             if (restResultItem.success === 1) {
               const restModel = restResultItem.originalResponse.body.data;
-              //   console.log('rstmodel' + i, restModel);
               if (restModel.length > 0 && restModel) {
                 restModel.forEach((x) => {
                   compareRestList.value.push(x);
@@ -398,7 +393,6 @@ export default {
           response.value = true;
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -416,17 +410,15 @@ export default {
               .eq('pis_piz_pi_id', value.idTemplate)
               .eq('pis_piz_id', value.idZone)
               .eq('pis_id', value.idSubZone);
-            // console.log(value, 'value');
           }
         }
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
     const swapHotData = () => {
       // The Handsontable instance is stored under the `hotInstance` property of the wrapper component.
-      // console.log(tableInstance.value);
       tableInstance.value.hotInstance.updateData(rowsTemp.value);
     };
 
@@ -443,7 +435,6 @@ export default {
             .eq('pis_piz_pi_id', tId);
           if (result.status === 200) {
             tempItems = result.data;
-            //  console.log('temps', result.data);
             mainRestList.value.map((x: any) => {
               let index = -1;
               for (let i = 0, len = tempItems.length; i < len; i++) {
@@ -451,7 +442,6 @@ export default {
                   tempItems[i].item === parseInt(x.item_id) &&
                   tempItems[i].status === 0
                 ) {
-                  // console.log(
                   //   'items',
                   //   'tempItems[' +
                   //     i +
@@ -490,7 +480,6 @@ export default {
               rowsTemp.value.length === 0
                 ? ''
                 : rowsTemp.value.length.toString();
-            //  console.log(rowsTemp.value, 'rowstemp');
             swapHotData();
             // context.emit('onUpdate', generalList.value);
           } else {
@@ -500,7 +489,6 @@ export default {
           }
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -514,18 +502,15 @@ export default {
             select: '*',
           };
           //NOTE - hay que enviar el tipo de articulos(insumo = 1, producto = 2, recetas = 3, descartable= 6)
-          //   console.log('main2', mainRestList.value);
           const templateResultItem = await Verify.getItemsTemplate(filter);
           if (templateResultItem.success === 1) {
             tempItems = templateResultItem.originalResponse.body;
-            //   console.log('temps', tempItems);
           } else {
           }
           mainRestList.value.map((x: any) => {
             let index = -1;
             for (let i = 0, len = tempItems.length; i < len; i++) {
               if (tempItems[i].item === parseInt(x.item_id)) {
-                // console.log(
                 //   'items',
                 //   'tempItems[' +
                 //     i +
@@ -555,7 +540,6 @@ export default {
           // context.emit('onUpdate', generalList.value);
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -597,7 +581,7 @@ export default {
           .delete()
           .eq('PLI_Id', id);
         if (error) {
-          console.log(error);
+          console.error(error);
           $q.notify({
             position: 'top',
             multiLine: true,
@@ -633,10 +617,9 @@ export default {
           .from('bizphysicalinventory')
           .insert([params]);
         if (error) {
-          console.log(error);
+          console.error(error);
         }
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
@@ -655,10 +638,9 @@ export default {
           .from('bizphysicalinventoryzone')
           .insert(data);
         if (error) {
-          console.log(error);
+          console.error(error);
         }
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
@@ -680,17 +662,15 @@ export default {
           .from('bizphysicalinventorysubzone')
           .insert(data);
         if (error) {
-          console.log(error);
+          console.error(error);
         }
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
     const createItems = async (id) => {
       try {
         let data = [];
-        //console.log(generalList.value, 'general');
         generalList.value.forEach((element, index) => {
           //  if (index > 154)
           data.push({
@@ -707,10 +687,9 @@ export default {
           .from('bizphysicalinventoryitems')
           .insert(data);
         if (error) {
-          console.log(error);
+          console.error(error);
         }
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
@@ -740,7 +719,6 @@ export default {
           message = '';
         }
       } catch (error) {
-        console.log('mark:ADB5994C7B4B', error);
       }
     };
 
@@ -889,7 +867,7 @@ export default {
         // .eq('pis_piz_id', value.pis_piz_id)
         // .eq('pis_id', value.pis_id);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -931,8 +909,6 @@ export default {
 
               return [...acumulador, valorActual];
             }, []);
-            //  console.log(tempItems, 'temp');
-            //   console.log('comp', compareRestList.value);
             compareRestList.value.map((x: any) => {
               let index = -1;
               for (let i = 0, len = tempItems.length; i < len; i++) {
@@ -969,10 +945,9 @@ export default {
             );
           }
         } catch (error) {
-          console.log('mark:EDDA40AD3C64', error);
         }
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -995,7 +970,6 @@ export default {
           jsonStorage.value.forEach((element) => {
             mainRestList.value.push(element);
           });
-          // console.log(mainRestList.value);
         }
 
         if (props.handleInventory === 'new') {
@@ -1005,9 +979,7 @@ export default {
         } else {
           router.push('/managerinventorytemplate');
         }
-        //console.log('respose', response.value);
       } catch (error) {
-        console.log('mark:4B67FB683345', error);
       }
       // simulate();
     });
@@ -1021,7 +993,7 @@ export default {
       try {
         context.emit('onClose');
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -1030,7 +1002,7 @@ export default {
         const data = { store: tipo.value.label, template: selected.value };
         context.emit('onAccept', data);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 

@@ -63,6 +63,22 @@
           flat
           size="12px"
           no-caps
+          class="q-mx-sm"
+          label="Actualizar stock"
+          :loading="refreshingStock"
+          @click="refreshStock"
+          icon="fa-solid fa-rotate"
+          style="line-height: 1.5rem"
+        >
+          <q-tooltip class="bg-dark"
+            >Vuelve a consultar el stock desde la API (normalmente usa cache)</q-tooltip
+          >
+        </q-btn>
+        <q-btn
+          stack
+          flat
+          size="12px"
+          no-caps
           label="Exportar"
           @click="exportData()"
           icon="fa-solid fa-file-export"
@@ -266,23 +282,18 @@ export default defineComponent({
             persistent: true,
           })
             .onOk(() => {
-              // console.log('>>>> OK')
               router.go(-1);
             })
             .onOk(() => {
-              // console.log('>>>> second OK catcher')
             })
             .onCancel(() => {
-              // console.log('>>>> Cancel')
             })
             .onDismiss(() => {
-              // console.log('I am triggered on both OK and Cancel')
             });
         } else {
           router.go(-1);
         }
       } catch (error) {
-        console.log('mark:EF7259BC17FC', error);
       }
     };
 
@@ -290,7 +301,6 @@ export default defineComponent({
       for (let i = 0; i < listItems.value.length; i++) {
         for (let j = 0; j < arr.length; j++) {
           if (listItems.value[i].idZone === arr[j].idZone) {
-            //  console.log(i);
             listItems.value.splice(i, 1);
             i = 0;
           }
@@ -299,18 +309,15 @@ export default defineComponent({
     };
 
     const deleteSubZoneItems = (arr) => {
-      //    console.log('list', listItems.value);
       for (let i = 0; i < listItems.value.length; i++) {
         for (let j = 0; j < arr.length; j++) {
           if (listItems.value[i].idSubZone === arr[j].idSubZone) {
-            // console.log(i);
             listItems.value.splice(i, 1);
             i = 0;
           }
         }
       }
 
-      //console.log('list', listItems.value);
     };
 
     const showZone = () => {
@@ -333,10 +340,8 @@ export default defineComponent({
             checkData(data.modelZones);
           })
           .onCancel(() => {
-            console.log('Cancel');
           });
       } catch (error) {
-        console.log('mark:162AD26EBCEE', error);
       }
     };
 
@@ -374,7 +379,6 @@ export default defineComponent({
             item_descripcion: x.item_descripcion,
           };
         });
-        // console.log('arr', arr);
 
         const t = simple.value[0];
         selected.value = t.children[0].idSubZone;
@@ -424,11 +428,9 @@ export default defineComponent({
                 params,
                 options.value[i].dbVal
               );
-              //  console.log(restResultItem);
               if (restResultItem.success === 1) {
                 listValue = true;
                 const restModel = restResultItem.originalResponse.body.data;
-                //   console.log('rstmodel' + i, restModel);
                 if (restModel.length > 0 && restModel) {
                   restModel.forEach((x) => {
                     mainRestList.value.push(x);
@@ -443,7 +445,6 @@ export default defineComponent({
           return listValue;
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -452,9 +453,31 @@ export default defineComponent({
         dualList.value.loadingList(false, 1);
         await dualList.value?.generarTempLista(id, '2');
 
-        //  console.log('respose', response.value);
       } catch (error) {
-        console.log('mark:9C02C7578EEE', error);
+      }
+    };
+
+    const refreshingStock = ref(false);
+    const refreshStock = async () => {
+      refreshingStock.value = true;
+      try {
+        Verify.clearStockCache(); // borra el cache → la próxima consulta pega a la API
+        mainRestList.value = [];
+        await generarLista('1');
+        await dualList.value?.generarLista(mainRestList.value);
+        $q.notify({
+          position: 'top',
+          type: 'positive',
+          message: 'Stock actualizado desde la API',
+        });
+      } catch (error) {
+        $q.notify({
+          position: 'top',
+          type: 'negative',
+          message: 'No se pudo actualizar el stock',
+        });
+      } finally {
+        refreshingStock.value = false;
       }
     };
 
@@ -523,9 +546,7 @@ export default defineComponent({
         } else {
           router.push('/managerinventorytemplate');
         }
-        //  console.log('respose', response.value);
       } catch (error) {
-        console.log('mark:4B67FB683345', error);
       }
     });
 
@@ -559,7 +580,6 @@ export default defineComponent({
         return;
       }
       done = simple.value;
-      // console.log(done, 'done');
     };
 
     const checkData = async (data: any[]) => {
@@ -606,7 +626,6 @@ export default defineComponent({
           // ];
         }
       } catch (error) {
-        console.log('mark:162AD26EBCEE', error);
       }
     };
 
@@ -648,7 +667,7 @@ export default defineComponent({
           .delete()
           .eq('PLI_Id', id);
         if (error) {
-          console.log(error);
+          console.error(error);
           $q.notify({
             position: 'top',
             multiLine: true,
@@ -677,7 +696,6 @@ export default defineComponent({
         //const { data, error } = await supabase.rpc('get_last_id_template');
         return uuidTemplate;
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
@@ -694,10 +712,9 @@ export default defineComponent({
         //  const template = await Verify.createInventoryTemplate(params);
         const { error } = await supabase.from('bizTemplateZone').insert(data);
         if (error) {
-          console.log(error);
+          console.error(error);
         }
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
@@ -719,10 +736,9 @@ export default defineComponent({
           .from('biztemplatesubzone')
           .insert(data);
         if (error) {
-          console.log(error);
+          console.error(error);
         }
       } catch (error) {
-        console.log('mark:E2D87765FE56', error);
       }
     };
 
@@ -737,7 +753,6 @@ export default defineComponent({
     //       .delete()
     //       .eq('pls_plz_pli_id', id);
     //     if (error) {
-    //       console.log(error);
     //       $q.notify({
     //         position: 'top',
     //         multiLine: true,
@@ -802,14 +817,12 @@ export default defineComponent({
           message = '';
         }
       } catch (error) {
-        console.log('mark:ADB5994C7B4B', error);
       }
     };
 
     const onUpdateItems = (data) => {
       isSave = false;
       listItems.value = data;
-      //  console.log('listitems', data);
     };
 
     return {
@@ -830,6 +843,8 @@ export default defineComponent({
       updateSelected,
       onUpdateItems,
       saveAll,
+      refreshStock,
+      refreshingStock,
       exportData,
       onImportData,
       onLazyLoad,

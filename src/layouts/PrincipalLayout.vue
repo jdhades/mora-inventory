@@ -176,7 +176,6 @@ import { useQuasar } from 'quasar';
 const { user } = useAuthState();
 const { identity } = useIdentityPasswordLogin();
 const { supabase } = useSupabase();
-//console.log('identity', identity)
 const $q = useQuasar();
 const leftDrawerOpen = ref(false);
 const search = ref('');
@@ -192,6 +191,10 @@ const router = useRouter();
 const useItems = useitemsTemplateStore();
 const permiseRole = 'SuperAdmin';
 onMounted(async () => {
+  // Login desactivado: sin sesión de Supabase no hay rol que consultar.
+  if (!user.value) {
+    return;
+  }
   let role = await supabase
     .from('bizrolebyuser')
     .select('*,bizrole(*)')
@@ -206,7 +209,7 @@ onMounted(async () => {
         email: user.value.email,
       },
     ]);
-    console.log(error);
+    console.error(error);
     let info = {
       UserId: user.value.id,
       RoleId: '2b6043a0-b54d-4343-a692-abbf90b74d79',
@@ -215,7 +218,6 @@ onMounted(async () => {
     };
     userStore.addUserRole(info);
   } else {
-    //  console.log('output->role.data.bizrole.role', role.data[0].bizrole?.role);
     let info = {
       UserId: user.value.id,
       RoleId: role.data[0].roleid,
@@ -227,6 +229,10 @@ onMounted(async () => {
 });
 
 function havePermise(link) {
+  // Login desactivado: sin sesión, mostrar todos los items del menú.
+  if (!user.value) {
+    return true;
+  }
   if (link.permise.indexOf(userStore.user.Role) !== -1) {
     return true;
   } else {
@@ -252,7 +258,7 @@ const authProvider = getDefaultProvider();
 
 const authProviderUpperFirst =
   authProvider.charAt(0).toUpperCase() + authProvider.slice(1);
-const userEmail = ref(user.value.email);
+const userEmail = ref(user.value?.email ?? '');
 
 const links1 = ref([
   {

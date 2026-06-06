@@ -187,7 +187,6 @@ export default {
 
         return capitalized;
       } catch (error) {
-        console.log('mark : FW-FA5675C5CBD0', error);
       }
     };
 
@@ -207,7 +206,6 @@ export default {
           addZone(capitalizeFirstLetter(data.toLowerCase())); // console.log('>>>> OK, received', data)
         });
       } catch (error) {
-        console.log('mark : FW-8DD303A05CDF', error);
       }
     };
 
@@ -227,7 +225,6 @@ export default {
           addSubZone(capitalizeFirstLetter(data.toLowerCase())); // console.log('>>>> OK, received', data)
         });
       } catch (error) {
-        console.log('mark : FW-55E3164DC593', error);
       }
     };
 
@@ -239,7 +236,6 @@ export default {
         let index = modelZones.value.findIndex((x) => x.idZone === data.idZone);
         modelSubZones.value = modelZones.value[index].subZone;
       } catch (error) {
-        console.log('mark : FW-DF749FC08A5A', error);
       }
     };
 
@@ -248,7 +244,6 @@ export default {
         activeSubZone.value = data.idSubZone;
         modelLabelSubZone.value = data.nameSubZone;
       } catch (error) {
-        console.log('mark : FW-2C36D976C391', error);
       }
     };
 
@@ -269,7 +264,6 @@ export default {
         //   x.idZone = index + 1;
         // });
       } catch (error) {
-        console.log('mark : FW-7A0CF65B8CBE', error);
       }
     };
 
@@ -300,7 +294,6 @@ export default {
           }
         });
       } catch (error) {
-        console.log('mark : FW-7A0CF65B8CBE', error);
       }
     };
 
@@ -337,10 +330,8 @@ export default {
           // modelZones.value.forEach((x, index) => {
           //   x.idZone = index + 1;
           // });
-          // console.log('>>>> OK, received', data)
         });
       } catch (error) {
-        console.log('mark : FW-7A0CF65B8CBE', error);
       }
     };
 
@@ -381,11 +372,9 @@ export default {
           // modelZones.value[dato].subZone.forEach((x, index) => {
           //   x.idSubZone = index + 1;
           // });
-          // console.log('>>>> OK, received', data)
           modelSubZones.value = modelZones.value[dato].subZone;
         });
       } catch (error) {
-        console.log('mark : FW-7A0CF65B8CBE', error);
       }
     };
 
@@ -401,7 +390,6 @@ export default {
         modelSubZones.value = [];
         active.value = -1;
       } catch (error) {
-        console.log('mark : FW-DE66FFFD1FE4', error);
       }
     };
 
@@ -416,9 +404,7 @@ export default {
         // modelZones.value[dato].subZone.forEach((x, index) => {
         //   x.idSubZone = index + 1;
         // });
-        // console.log(modelZones.value);
       } catch (error) {
-        console.log('mark : FW-DE66FFFD1FE4', error);
       }
     };
 
@@ -462,7 +448,6 @@ export default {
               }),
             });
           });
-          // console.log(modelZones.value);
         }
       } catch (error) {}
     });

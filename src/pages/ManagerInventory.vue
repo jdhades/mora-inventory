@@ -16,6 +16,23 @@
         <q-tooltip class="bg-dark">Crear Inventario</q-tooltip>
       </q-btn>
 
+      <q-btn
+        stack
+        flat
+        size="12px"
+        no-caps
+        class="q-mx-sm"
+        label="Actualizar stock"
+        :loading="refreshingStock"
+        @click="refreshStock"
+        icon="fa-solid fa-rotate"
+        style="line-height: 1.5rem"
+      >
+        <q-tooltip class="bg-dark"
+          >Vuelve a consultar el stock desde la API (normalmente usa cache)</q-tooltip
+        >
+      </q-btn>
+
       <!-- <q-btn
         flat
         stack
@@ -207,6 +224,7 @@ import PysicalInventory from '../components/PhysicalInventory.vue';
 import useSupabase from '../boot/supabase';
 import XLSX from 'xlsx-js-style';
 import readXlsFile from 'read-excel-file';
+import { downloadInventoryWorkbook } from '../common/excel/inventoryWorkbook';
 import { useUserStore } from '../stores/roles';
 import { store } from 'quasar/wrappers';
 
@@ -449,7 +467,6 @@ export default defineComponent({
               if (restResultItem.success === 1) {
                 listValue = true;
                 const restModel = restResultItem.originalResponse.body.data;
-                //   console.log('rstmodel' + i, restModel);
                 if (restModel.length > 0 && restModel) {
                   restModel.forEach((x) => {
                     mainRestList.value.push(x);
@@ -466,7 +483,29 @@ export default defineComponent({
           return listValue;
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
+      }
+    };
+
+    const refreshingStock = ref(false);
+    const refreshStock = async () => {
+      refreshingStock.value = true;
+      try {
+        Verify.clearStockCache(); // borra el cache → la próxima consulta pega a la API
+        mainRestList.value = [];
+        await generarLista(2);
+        $q.notify({
+          position: 'top',
+          type: 'positive',
+          message: 'Stock actualizado desde la API',
+        });
+      } catch (error) {
+        $q.notify({
+          position: 'top',
+          type: 'negative',
+          message: 'No se pudo actualizar el stock',
+        });
+      } finally {
+        refreshingStock.value = false;
       }
     };
 
@@ -475,7 +514,7 @@ export default defineComponent({
         const dato = optionsList.value.find((x) => x.value === tipo);
         return dato.label;
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -489,7 +528,6 @@ export default defineComponent({
           });
           if (result.status === 200) {
             tempItems = result.data;
-            // console.log('temps', mainRestList.value);
             mainRestList.value.map((x: any) => {
               let index = -1;
               for (let i = 0, len = tempItems.length; i < len; i++) {
@@ -516,7 +554,6 @@ export default defineComponent({
           }
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -530,7 +567,6 @@ export default defineComponent({
             .eq('pis_piz_pi_id', tId);
           if (result.status === 200) {
             tempItems = result.data;
-            // console.log('temps', mainRestList.value);
             mainRestList.value.map((x: any) => {
               let index = -1;
               for (let i = 0, len = tempItems.length; i < len; i++) {
@@ -558,7 +594,6 @@ export default defineComponent({
           }
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -574,7 +609,7 @@ export default defineComponent({
             ? ['CreateBy', 'CreateAt', 'actions']
             : ['CreateAt', 'actions'];
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     });
 
@@ -601,22 +636,19 @@ export default defineComponent({
         if (error) {
           console.error('Error al realizar la consulta:', error);
         } else {
-          console.log('Respuesta de la consulta:', response);
         }
-        // console.log(response, 'responseCreate');
         if (response) {
           response.forEach((x) => {
             rows.value.push(x);
           });
         }
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
     const editRow = (data) => {
       try {
-        //console.log('data', data);
         idTemplate.value = data.row.id;
         storeName.value = data.row.store;
         storeId.value = data.row.store_id;
@@ -625,13 +657,12 @@ export default defineComponent({
         showInventory.value = true;
         handleInventory.value = 'edit';
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
     const onCreateInventory = (data) => {
       try {
-        // console.log('data', data);
         idTemplate.value = data.template;
         storeName.value = data.store;
         storeId.value = data.storeId;
@@ -640,1188 +671,18 @@ export default defineComponent({
         showInventory.value = true;
         handleInventory.value = 'new';
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
     const setTemplate = async (data) => {
       generalList = [];
-      let rowStyle = [];
       const headerTime = moment().format('DD/MM/YYYY hh:mm A');
       $q.loading.show();
       await generarLista(2);
       await generarTempListaEdit(data.row.id, 2);
-
-      const duplicado = generalList.reduce((acumulador, valorActual) => {
-        const elementoYaExiste = acumulador.find(
-          (elemento) => elemento.id === valorActual.id
-        );
-        if (elementoYaExiste) {
-          return acumulador.map((elemento) => {
-            if (elemento.id === valorActual.id) {
-              return {
-                ...elemento,
-                stockContado:
-                  elemento.stockContado !== ''
-                    ? parseFloat(elemento.stockContado) +
-                      parseFloat(valorActual.stockContado)
-                    : 0,
-              };
-            }
-
-            return elemento;
-          });
-        }
-
-        return [...acumulador, valorActual];
-      }, []);
-
-      const wb = XLSX.utils.book_new();
-      //   const ws = XLSX.utils.json_to_sheet([]);
-      const border = {
-        border: {
-          right: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-          left: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-          top: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-          bottom: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-        },
-      };
-      const borderNoTop = {
-        border: {
-          right: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-          left: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-
-          bottom: {
-            style: 'thin',
-            color: { rgb: '000000' },
-          },
-        },
-      };
-      // STEP 2: Create data rows
-      let row1 = [
-        {
-          v: ' Listado de PRODUCTOS del almacen: PRODUCCION - ALAMCEN',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 13.5,
-              color: { rgb: 'f1f1f1' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-          },
-        },
-        '',
-        '',
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        '',
-        '',
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-      ];
-      let row2 = [
-        '',
-        '',
-        '',
-        '',
-        '',
-        '',
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '273948' },
-            },
-            alignment: { wrapText: true },
-          },
-        },
-      ];
-      let row3 = [
-        {
-          v: '',
-          t: 's',
-          s: {
-            alignment: { wrapText: true },
-          },
-        },
-        '',
-        '',
-        {
-          v: '',
-          t: 's',
-          s: {
-            alignment: { wrapText: true },
-          },
-        },
-        '',
-        '',
-        '',
-        '',
-        '',
-        '',
-      ];
-      let row4 = [
-        {
-          v: 'USO DEL ARCHIVO EXCEL PARA CUADRE DE STOCK',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 12,
-              color: { rgb: 'FF6600' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-          },
-        },
-      ];
-      let row5 = [
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFC7CE' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 12,
-              color: { rgb: 'FF6600' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: 'INFORMACIÓN QUE NO DEBES MODIFICAR NUNCA',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 10,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 10,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        '',
-        '',
-        {
-          v: 'FECHA DESCARGA PLANTILLA',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: '000000' },
-            },
-            alignment: { vertical: 'bottom', horizontal: 'center' },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-            alignment: { vertical: 'bottom', horizontal: 'left' },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-            alignment: { vertical: 'bottom', horizontal: 'left' },
-            ...border,
-          },
-        },
-        {
-          v: headerTime,
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: '000000' },
-            },
-            alignment: { vertical: 'bottom', horizontal: 'center' },
-            ...border,
-          },
-        },
-        {
-          v: '17/06/2022 07:59 PM',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-
-            alignment: { vertical: 'bottom', horizontal: 'center' },
-            ...border,
-          },
-        },
-      ];
-      let row6 = [
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFCC' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 12,
-              color: { rgb: 'FF6600' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: 'INFORMACIÓN DEL PRODUCTO/INSUMO QUE TAMPOCO DEBES MODIFICAR',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 10,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 10,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        '',
-        {
-          v: 'NOTAS',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 14,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: 'SOLO SE ACTULIZARÁ EN EL SISTEMA COMO UN CUADRE DE STOCK, AQUELLOS CAMPOS QUE CONTENGAN INFORMACIÓN; SI NO DESEO ACTUALIZAR LOS DATOS, DEBO DEJAR EL CAMPO VACÍO SIN NINGÚN CARÁCTER. ASEGURATE DE ESPECIFICAR Y USAR EL FORMATO DE SEPARACIÓN DECIMAL CORRECTO ANTES DE IMPORTAR ESTE ARCHIVO.',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        '',
-        '',
-        '',
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-      ];
-      let row7 = [
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'CCFFCC' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 12,
-              color: { rgb: 'FF6600' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: 'CAMPOS QUE PUEDES INGRESAR O MODIFICA',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 10,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 10,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        '',
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '99CCFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: '000000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-        {
-          v: '',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: 'FFFFFF' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'D20000' },
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-            ...border,
-          },
-        },
-      ];
-      //AQUI EL ID DEL ALMACEN
-      let row8 = [
-        {
-          v: 'ID almacén. No alterar',
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 12,
-              color: { rgb: 'FF6600' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: data.row.store_id,
-          t: 's',
-          s: {
-            font: {
-              name: 'Calibri',
-              sz: 12,
-              color: { rgb: 'FF6600' },
-            },
-            alignment: {
-              vertical: 'bottom',
-              horizontal: 'left',
-              wrapText: true,
-            },
-          },
-        },
-      ];
-      let row9 = [
-        '',
-        '',
-        '',
-        '',
-        '',
-        '',
-        {
-          v: 'SOLO NÚMEROS',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        '',
-        '',
-        {
-          v: 'SOLO NÚMEROS',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-      ];
-      let row10 = [
-        {
-          v: 'ID',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Código',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Producto/Insumo',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Tipo',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Unidad Medida',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Stock hasta el: ' + headerTime,
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Stock contado',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Costo hasta el: ' + headerTime,
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Unidad',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-        {
-          v: 'Costo nuevo',
-          t: 's',
-          s: {
-            fill: {
-              fgColor: { rgb: '4F4F4F' },
-            },
-            font: {
-              name: 'Calibri',
-              sz: 8,
-              color: { rgb: 'ffffff' },
-              bold: true,
-            },
-            alignment: {
-              vertical: 'center',
-              horizontal: 'center',
-              wrapText: true,
-            },
-          },
-        },
-      ];
-      const heading = [
-        row1,
-        row2,
-        row3,
-        row4,
-        row5,
-        row6,
-        row7,
-        row8,
-        row9,
-        row10,
-      ];
-
-      duplicado.forEach((x) => {
-        heading.push([
-          {
-            v: x.id,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFC7CE' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C0006' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.codigo,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.producto,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.tipo,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.unidadMedida,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.stockActual,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.stockContado,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'CCFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '006100' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.costo,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: x.unidad,
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'FFFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '9C6500' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-          {
-            v: '',
-            t: 's',
-            s: {
-              fill: {
-                fgColor: { rgb: 'CCFFCC' },
-              },
-              font: {
-                name: 'Calibri',
-                sz: 11,
-                color: { rgb: '006100' },
-              },
-              alignment: { vertical: 'bottom', horizontal: 'center' },
-              ...border,
-            },
-          },
-        ]);
-        // if (i < generalList.value.length) {
-        //   rowStyle[0].v = generalList.value[i].id;
-        //   rowStyle[1].v = generalList.value[i].codigo;
-        //   rowStyle[2].v = generalList.value[i].producto;
-        //   rowStyle[3].v = generalList.value[i].tipo;
-        // }
-      });
-
-      //  heading.push(rowStyle);
-
-      const merge = { s: { r: 0, c: 0 }, e: { r: 1, c: 2 } };
-      const merge1 = { s: { r: 0, c: 3 }, e: { r: 1, c: 5 } };
-      const merge2 = { s: { r: 2, c: 0 }, e: { r: 2, c: 2 } };
-      const merge3 = { s: { r: 2, c: 3 }, e: { r: 2, c: 5 } };
-      const merge4 = { s: { r: 3, c: 0 }, e: { r: 3, c: 1 } };
-      const merge5 = { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } };
-      const merge6 = { s: { r: 4, c: 5 }, e: { r: 4, c: 6 } };
-      const merge7 = { s: { r: 4, c: 8 }, e: { r: 4, c: 9 } };
-      const merge8 = { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } };
-      const merge9 = { s: { r: 5, c: 4 }, e: { r: 6, c: 4 } };
-      const merge10 = { s: { r: 5, c: 5 }, e: { r: 6, c: 9 } };
-      const merge11 = { s: { r: 6, c: 1 }, e: { r: 6, c: 2 } };
-      const merge12 = { s: { r: 8, c: 0 }, e: { r: 8, c: 5 } };
-
-      // STEP 3: Create Worksheet, add data, set cols widths
-      const ws = XLSX.utils.aoa_to_sheet(heading);
-      //   ws['!cols'] = [{ width: 20 }, { width: 20 }, { width: 40 },{ width: 20 }, { width: 20 },{ width: 20 }, { width: 20 }, { width: 20 },{ width: 20 }, { width: 20 }];
-      //    ws['!rows'] = [{height:23}]
-      if (!ws['!merges']) ws['!merges'] = [];
-      ws['!merges'].push(merge);
-      ws['!merges'].push(merge1);
-      ws['!merges'].push(merge2);
-      ws['!merges'].push(merge3);
-      ws['!merges'].push(merge4);
-      ws['!merges'].push(merge5);
-      ws['!merges'].push(merge6);
-      ws['!merges'].push(merge7);
-      ws['!merges'].push(merge8);
-      ws['!merges'].push(merge9);
-      ws['!merges'].push(merge10);
-      ws['!merges'].push(merge11);
-      ws['!merges'].push(merge12);
+      downloadInventoryWorkbook(generalList, headerTime, data.row.store_id);
       $q.loading.hide();
-      //    XLSX.utils.sheet_add_aoa(ws1b,{origin: 'A1'});
-      //   XLSX.utils.sheet_add_json(ws,rows,{ origin: 'A12', skipHeader: true });
-      XLSX.utils.book_append_sheet(wb, ws, 'InsumosYProductosParaCuadre');
-
-      // STEP 4: Write Excel file to browser
-      XLSX.writeFile(wb, 'plantilladeinventariorestaurant.xlsx');
-
-      // eslint-disable-next-line quotes
-      console.log(
-        // eslint-disable-next-line quotes
-        `\n--------------------==~==~==~==[ ...DEMO COMPLETE ]==~==~==~==--------------------\n\n`
-      );
     };
 
     const createTemplate = async (data) => {
@@ -1831,7 +692,6 @@ export default defineComponent({
       $q.loading.show();
       await generarLista(2);
       await generarTemplateList(data.row.id, 2);
-      // console.log('output->generalList.value', generalTemplate.value);
 
       const result = generalTemplate.reduce((acc, curr) => {
         acc[curr.zona] = acc[curr.zona] || [];
@@ -2022,7 +882,6 @@ export default defineComponent({
 
     const CompareList = async (tId) => {
       try {
-        console.log('storeid', tId);
         const params = {
           store: parseInt(tId),
           dateInv: moment(dateInventory.value).format(
@@ -2030,7 +889,6 @@ export default defineComponent({
           ),
           select: '*',
         };
-        //  console.log('output->params', params);
         if (compareRestList.length === 0) {
           for (let i = 0; i < options.value.length; i++) {
             const restResultItem = await Verify.getRestaurantItems(
@@ -2039,7 +897,6 @@ export default defineComponent({
             );
             if (restResultItem.success === 1) {
               const restModel = restResultItem.originalResponse.body.data;
-              //   console.log('rstmodel' + i, restModel);
               if (restModel.length > 0 && restModel) {
                 restModel.forEach((x) => {
                   compareRestList.push(x);
@@ -2049,7 +906,6 @@ export default defineComponent({
           }
         }
       } catch (error) {
-        console.log('mark:EDDA40AD3C64', error);
       }
     };
 
@@ -2089,8 +945,6 @@ export default defineComponent({
 
                 return [...acumulador, valorActual];
               }, []);
-              //    console.log(tempItems, 'temp');
-              //    console.log('comp', compareRestList);
               compareRestList.map((x: any) => {
                 for (let i = 0, len = tempItems.length; i < len; i++) {
                   if (tempItems[i].item === parseInt(x.item_id)) {
@@ -2114,21 +968,18 @@ export default defineComponent({
             }
           }
         } catch (error) {
-          console.log('mark:EDDA40AD3C64', error);
         }
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
     const createTemplateManager = async (data) => {
       generalList = [];
-      console.log('output->data', data);
       $q.loading.show();
 
       //await generarLista(2);
       await verify(data.row, 2);
-      // console.log('output->generalList.value', generalTemplate.value);
 
       const result = generalTemplate.reduce((acc, curr) => {
         acc[curr.zona] = acc[curr.zona] || [];
@@ -2287,7 +1138,6 @@ export default defineComponent({
           });
         }
       } catch (error) {
-        console.log('output->error', error);
       }
     };
 
@@ -2319,6 +1169,8 @@ export default defineComponent({
       setTemplate,
       createTemplate,
       havePermise,
+      refreshStock,
+      refreshingStock,
       createTemplateManager,
       deleteRow,
       myLocale: {

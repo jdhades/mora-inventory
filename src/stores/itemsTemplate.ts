@@ -2,11 +2,11 @@ import { defineStore } from 'pinia';
 
 export const useitemsTemplateStore = defineStore('itemsTemplate', {
   state: () => ({
-    itemsTemplate: [],
+    itemsTemplate: [] as unknown[],
   }),
 
   actions: {
-    setItemsTemplate(payload) {
+    setItemsTemplate(payload: unknown[]) {
       this.itemsTemplate = payload;
     },
   },

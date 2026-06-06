@@ -162,7 +162,7 @@ export default defineComponent({
         .from('bizrolebyuser')
         .select('*')
         // Filters
-        .eq('userid', user.value.id);
+        .eq('userid', user.value?.id);
       if (role.status === 200) {
         showAdd.value = false;
       }
@@ -170,7 +170,6 @@ export default defineComponent({
 
       if (result.status === 200) {
         rows.value = result.data;
-        // console.log(rows.value, 'result');
       }
     };
 
@@ -192,7 +191,6 @@ export default defineComponent({
         persistent: true,
       })
         .onOk(async (data) => {
-          // console.log('>>>> OK, received', data)
           const opt = options.find((x) => x.value === data);
 
           const result = await supabase
@@ -203,17 +201,15 @@ export default defineComponent({
         })
 
         .onCancel(() => {
-          // console.log('>>>> Cancel')
         })
         .onDismiss(() => {
-          // console.log('I am triggered on both OK and Cancel')
         });
     };
 
     const addRole = () => {
       $q.dialog({
         title: 'Role',
-        message: `Añade el Role para: ${user.value.email}`,
+        message: `Añade el Role para: ${user.value?.email ?? ''}`,
         options: {
           type: 'radio',
           model: 'opt1',
@@ -241,14 +237,10 @@ export default defineComponent({
         persistent: true,
       })
         .onOk((data) => {
-          // console.log('>>>> OK, received', data)
-          console.log(data);
         })
         .onCancel(() => {
-          // console.log('>>>> Cancel')
         })
         .onDismiss(() => {
-          // console.log('I am triggered on both OK and Cancel')
         });
     };
 

@@ -1,6 +1,6 @@
 export default {
   credentials: {
-    supabaseUrl: 'https://xyclixgnixwkizbakynf.supabase.co',
+    supabaseUrl: process.env.SUPABASE_URL,
     supabaseKey: process.env.SUPABASE_API_KEY_PUBLIC
   }
 }

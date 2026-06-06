@@ -7,9 +7,8 @@ const routes: RouteRecordRaw[] = [
     children: [
       {
         path: '',
-        name: 'auth-login-default',
-        component: () => import('auth/pages/IdentityPasswordLoginPage.vue'),
-        meta: { authOnly: false },
+        // Login desactivado: la raíz entra directo al dashboard.
+        redirect: '/dashboard',
       },
       {
         path: '/login',
@@ -28,43 +27,43 @@ const routes: RouteRecordRaw[] = [
         path: '/',
         name: 'dashboard',
         component: () => import('pages/UserDashboard.vue'),
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
       {
         path: '/items',
         component: () => import('pages/ItemsSetting.vue'),
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
       {
         path: '/managerinventorytemplate',
         name: 'managerinventorytemplate',
         component: () => import('src/pages/ManagerInventoryTemplate.vue'),
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
       {
         path: '/handleinventorytemplate',
         name: 'handleinventorytemplate',
         component: () => import('src/pages/HandleInventoryTemplate.vue'),
         props: true,
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
       {
         path: '/managerinventory',
         name: 'managerinventory',
         component: () => import('src/pages/ManagerInventory.vue'),
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
       {
         path: '/userrole',
         name: 'userrole',
         component: () => import('src/pages/UserRole.vue'),
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
       {
         path: '/precioxcanal',
         name: 'precioxcanal',
         component: () => import('src/pages/ItemPivot.vue'),
-        meta: { authOnly: true },
+        meta: { authOnly: false },
       },
     ],
   },

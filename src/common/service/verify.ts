@@ -1,5 +1,6 @@
 // @strictNullChecks: false
 
+import { LocalStorage } from 'quasar';
 import RemoteClient from '../utils/RemoteClient';
 import CommonConstants from '../utils/CommonContants';
 import CommonUtils from '../utils/CommonUtils';
@@ -21,12 +22,28 @@ const PATH_INVENTORY_TEMPLATE_ITEMS: string | undefined =
   '/bizInventoryTemplate';
 const PATH_TEMPLATE_ITEMS: string | undefined = '/biztemplateitem';
 
+interface ServiceFeedback {
+  title: string | null;
+  message: string | null;
+  code: string;
+  mark: string;
+  kind: number;
+  buttons: Array<{ text?: string; onPress?: () => void }>;
+}
+
+interface ServiceResult {
+  success: number;
+  feedback: ServiceFeedback;
+  body: unknown;
+  originalResponse: OriginalResponse | null | undefined;
+}
+
 export default class ItemService {
-  static findItem = async (data) => {
+  static findItem = async (data: any) => {
     let nullable: OriginalResponse | null | undefined;
 
     const baseUrl: string = BASEURL + PATH_MAIN_ITEMS;
-    const result = {
+    const result: ServiceResult = {
       success: 0,
       feedback: {
         title: null ? null : '',
@@ -41,7 +58,7 @@ export default class ItemService {
     };
 
     try {
-      const response = await RemoteClient.callRemoteService({
+      const response: any = await RemoteClient.callRemoteService({
         mark: '7D6E30E5CF3D',
         method: 'get',
         url: [baseUrl],
@@ -113,13 +130,12 @@ export default class ItemService {
         result.feedback.buttons.push({
           text: 'Close',
           onPress: () => {
-            console.log('true');
           }, //To see the feedback when the button is pressed
         });
       }
 
       result.originalResponse = response; //Always return the original response back
-    } catch (error) {
+    } catch (error: any) {
       void LoggerManager.error(
         '2993CF1DFFF7',
         'Error Service Dispatcher => getBusinessKind',
@@ -130,11 +146,11 @@ export default class ItemService {
     return result;
   };
 
-  static getInventoryTemplate = async (data) => {
+  static getInventoryTemplate = async (data: any) => {
     let nullable: OriginalResponse | null | undefined;
 
     const baseUrl: string = BASEURL + PATH_INVENTORY_TEMPLATE_ITEMS;
-    const result = {
+    const result: ServiceResult = {
       success: 0,
       feedback: {
         title: null ? null : '',
@@ -149,7 +165,7 @@ export default class ItemService {
     };
 
     try {
-      const response = await RemoteClient.callRemoteService({
+      const response: any = await RemoteClient.callRemoteService({
         mark: '7D6E30E5CF3D',
         method: 'get',
         url: [baseUrl],
@@ -221,13 +237,12 @@ export default class ItemService {
         result.feedback.buttons.push({
           text: 'Close',
           onPress: () => {
-            console.log('true');
           }, //To see the feedback when the button is pressed
         });
       }
 
       result.originalResponse = response; //Always return the original response back
-    } catch (error) {
+    } catch (error: any) {
       void LoggerManager.error(
         '2993CF1DFFF7',
         'Error Service Dispatcher => getBusinessKind',
@@ -238,11 +253,11 @@ export default class ItemService {
     return result;
   };
 
-  static getItemsTemplate = async (data) => {
+  static getItemsTemplate = async (data: any) => {
     let nullable: OriginalResponse | null | undefined;
 
     const baseUrl: string = BASEURL + PATH_TEMPLATE_ITEMS;
-    const result = {
+    const result: ServiceResult = {
       success: 0,
       feedback: {
         title: null ? null : '',
@@ -257,7 +272,7 @@ export default class ItemService {
     };
 
     try {
-      const response = await RemoteClient.callRemoteService({
+      const response: any = await RemoteClient.callRemoteService({
         mark: '7D6E30E5CF3D',
         method: 'get',
         url: [baseUrl],
@@ -329,13 +344,12 @@ export default class ItemService {
         result.feedback.buttons.push({
           text: 'Close',
           onPress: () => {
-            console.log('true');
           }, //To see the feedback when the button is pressed
         });
       }
 
       result.originalResponse = response; //Always return the original response back
-    } catch (error) {
+    } catch (error: any) {
       void LoggerManager.error(
         '2993CF1DFFF7',
         'Error Service Dispatcher => getBusinessKind',
@@ -346,10 +360,10 @@ export default class ItemService {
     return result;
   };
 
-  static createInventoryTemplate = async (data) => {
+  static createInventoryTemplate = async (data: any) => {
     const baseUrl: string | undefined = BASEURL + PATH_INVENTORY_TEMPLATE_ITEMS;
 
-    const result = {
+    const result: ServiceResult = {
       success: 0,
       feedback: {
         title: null,
@@ -390,7 +404,6 @@ export default class ItemService {
 
       if (response.statusCode < 210) {
         result.success = 1;
-        console.log('rsponse', response);
         if (response.body && Array.isArray(response.body.Data)) {
           result.body = response.body.Data;
         }
@@ -442,7 +455,7 @@ export default class ItemService {
       }
 
       result.originalResponse = response; //Always return the original response back
-    } catch (error) {
+    } catch (error: any) {
       void LoggerManager.error(
         '3BC5D9FF85C3',
         'Error Service Logout => logout',
@@ -453,11 +466,11 @@ export default class ItemService {
     return result;
   };
 
-  static getItemsOfSale = async (data) => {
+  static getItemsOfSale = async (data: any) => {
     const baseUrl: string | undefined =
       'https://lamora.restaurant.pe/restaurant/m/rest/almacen/obtenerListaPreciosPorLocal';
 
-    const result = {
+    const result: ServiceResult = {
       success: 0,
       feedback: {
         title: null,
@@ -550,7 +563,7 @@ export default class ItemService {
       }
 
       result.originalResponse = response; //Always return the original response back
-    } catch (error) {
+    } catch (error: any) {
       void LoggerManager.error(
         '3BC5D9FF85C3',
         'Error Service Logout => logout',
@@ -561,11 +574,30 @@ export default class ItemService {
     return result;
   };
 
-  static getRestaurantItems = async (data, format) => {
+  // Prefijo de las claves de cache del catálogo de stock en localStorage.
+  static STOCK_CACHE_PREFIX = 'stockCatalog:';
+
+  // Borra todo el catálogo de stock cacheado (lo usa el botón "Actualizar stock").
+  static clearStockCache = () => {
+    LocalStorage.getAllKeys()
+      .filter((k) => k.startsWith(ItemService.STOCK_CACHE_PREFIX))
+      .forEach((k) => LocalStorage.remove(k));
+    LocalStorage.remove('mainList');
+  };
+
+  static getRestaurantItems = async (data: any, format: any) => {
     let nullable: OriginalResponse | null | undefined;
 
+    // Cache: el catálogo de stock cambia poco. Se cachea por store+format
+    // (ignorando dateInv, que cambia en cada llamada). Si hay cache, no pega a la API.
+    const cacheKey = `${ItemService.STOCK_CACHE_PREFIX}${data.store}:${format}`;
+    const cached = LocalStorage.getItem(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const baseUrl = `https://lamora.restaurant.pe/restaurant/public/rest/local/getStockParaCuadre/${data.store}/-1/${format}/${data.dateInv}`; //2022-09-02%2020:00:00
-    const result = {
+    const result: ServiceResult = {
       success: 0,
       feedback: {
         title: null ? null : '',
@@ -580,7 +612,7 @@ export default class ItemService {
     };
 
     try {
-      const response = await RemoteClient.callRemoteService({
+      const response: any = await RemoteClient.callRemoteService({
         mark: '7D6E30E5CF3D',
         method: 'get',
         url: [baseUrl],
@@ -652,13 +684,17 @@ export default class ItemService {
         result.feedback.buttons.push({
           text: 'Close',
           onPress: () => {
-            console.log('true');
           }, //To see the feedback when the button is pressed
         });
       }
 
       result.originalResponse = response; //Always return the original response back
-    } catch (error) {
+
+      // Solo cacheamos respuestas exitosas (evita cachear errores/timeouts).
+      if (result.success === 1) {
+        LocalStorage.set(cacheKey, result);
+      }
+    } catch (error: any) {
       void LoggerManager.error(
         '2993CF1DFFF7',
         'Error Service Dispatcher => getBusinessKind',
@@ -674,7 +710,7 @@ export default class ItemService {
 
   //     const baseUrl: string = BASEURL + AUTHURL + '/login'
 
-  //      const result = {
+  //      const result: ServiceResult = {
   //         success: 0,
   //         feedback: {
   //             title: null ? null: '',

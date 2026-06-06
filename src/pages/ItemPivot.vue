@@ -77,10 +77,8 @@ export default {
         porMarca: 0,
         typemoneda: null,
       });
-      console.log('output->result', result);
       if (result.success === 1) {
         return result.originalResponse.body.data;
-        // console.log(
         //   'output->info[0].preciolocalproducto_precio',
         //   info[0].preciolocalproducto_precio
         // );
@@ -114,8 +112,6 @@ export default {
         const info = await recursiva(canales[i].id);
         count++;
         if (info) {
-          console.log('output->canales[i].id', canales[i].id);
-          console.log('output->info', info);
           const name = canales[i].name;
           for (let j = 0; j < info.length - 1; j++) {
             output.push({

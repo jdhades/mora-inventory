@@ -194,7 +194,6 @@ export default defineComponent({
           });
         }
       } catch (error) {
-        console.log('output->error', error);
       }
     };
 

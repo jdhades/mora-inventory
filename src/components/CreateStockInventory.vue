@@ -143,7 +143,6 @@ export default {
     ]);
 
     const filterType = () => {
-      //   console.log(template);
     };
 
     onMounted(async () => {
@@ -154,10 +153,9 @@ export default {
             return { label: x.Description, value: x.Id };
           });
         } else {
-          console.log(data.error);
         }
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     });
 
@@ -165,13 +163,12 @@ export default {
       try {
         context.emit('onClose');
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
     const onCreate = () => {
       try {
-        // console.log(moment().format('YYYY-MM-DD'));
         const data = {
           store: store.value.label,
           storeId: store.value.value,
@@ -181,7 +178,7 @@ export default {
         };
         context.emit('onAccept', data);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
 
@@ -216,7 +213,6 @@ export default {
         descriptionRef.value.validate();
         storeRef.value.validate();
         templateRef.value.validate();
-        // console.log(templateRef, 'templateref');
         if (
           templateRef.value.hasError ||
           descriptionRef.value.hasError ||

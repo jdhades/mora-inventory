@@ -13,7 +13,7 @@ import { LocalStorage } from 'quasar';
 //     return BASEURL
 //   }
 
-export const URL = 'https://xyclixgnixwkizbakynf.supabase.co';
+export const URL = process.env.SUPABASE_URL;
 export const CONTEXT = 'rest/v1';
 export const BASEURL = `${URL}/${CONTEXT}`;
 

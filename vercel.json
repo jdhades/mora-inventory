@@ -1,4 +1,7 @@
 {
+  "buildCommand": "quasar build",
+  "installCommand": "yarn install --ignore-engines",
+  "outputDirectory": "dist/spa",
   "routes": [
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/index.html" }
